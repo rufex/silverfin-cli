@@ -29,6 +29,8 @@ describe("SharedPart", () => {
       text: `${template.name}.liquid`,
       used_in: [],
       externally_managed: template.externally_managed,
+      hide_code: template.hide_code,
+      published: true, // default from createConfigIfMissing, kept because the response does not provide it
     };
 
     const repoRoot = path.resolve(__dirname, "../../..");
@@ -74,6 +76,30 @@ describe("SharedPart", () => {
       expect(fs.existsSync(configPath)).toBe(true);
       const configSaved = JSON.parse(await fsPromises.readFile(configPath, "utf-8"));
       expect(configSaved).toEqual(configToWrite);
+    });
+
+    it("should keep existing config keys that the response does not provide", async () => {
+      templateUtils.checkValidName.mockReturnValue(true);
+      fs.mkdirSync(expectedFolderPath, { recursive: true });
+      fs.writeFileSync(configPath, JSON.stringify({ hide_code: true, custom_key: "keep" }));
+
+      const { hide_code: _hideCode, ...templateWithoutHideCode } = template;
+      await SharedPart.save("firm", 100, templateWithoutHideCode);
+
+      const configSaved = JSON.parse(await fsPromises.readFile(configPath, "utf-8"));
+      expect(configSaved.hide_code).toBe(true);
+      expect(configSaved.custom_key).toBe("keep");
+    });
+
+    it("should overwrite hide_code when the response provides it", async () => {
+      templateUtils.checkValidName.mockReturnValue(true);
+      fs.mkdirSync(expectedFolderPath, { recursive: true });
+      fs.writeFileSync(configPath, JSON.stringify({ hide_code: true }));
+
+      await SharedPart.save("firm", 100, { ...template, hide_code: false });
+
+      const configSaved = JSON.parse(await fsPromises.readFile(configPath, "utf-8"));
+      expect(configSaved.hide_code).toBe(false);
     });
   });
 

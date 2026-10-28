@@ -174,6 +174,23 @@ describe("ReconciliationText", () => {
       expect(configSavedAfter.externally_managed).toBe(template.externally_managed);
     });
 
+    it("should keep existing config keys that the response does not provide", async () => {
+      templateUtils.missingLiquidCode.mockReturnValue(false);
+      templateUtils.checkValidName.mockReturnValue(true);
+      templateUtils.filterParts.mockReturnValue(textParts);
+
+      fs.mkdirSync(path.join(tempDir, "reconciliation_texts"));
+      fs.mkdirSync(path.join(tempDir, "reconciliation_texts", handle));
+      fs.writeFileSync(configPath, JSON.stringify({ ...existingConfig, hide_code: true, custom_key: "keep" }));
+
+      const { hide_code: _hideCode, ...templateWithoutHideCode } = template;
+      await ReconciliationText.save("firm", 100, templateWithoutHideCode);
+
+      const configSavedAfter = JSON.parse(await fsPromises.readFile(configPath, "utf-8"));
+      expect(configSavedAfter.hide_code).toBe(true);
+      expect(configSavedAfter.custom_key).toBe("keep");
+    });
+
     it("should replace existing liquid files if the template already exists", async () => {
       templateUtils.missingLiquidCode.mockReturnValue(false);
       templateUtils.checkValidName.mockReturnValue(true);
