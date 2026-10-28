@@ -68,6 +68,26 @@ describe("update-export-file", () => {
       expect(result).toBe(false);
       expect(SF.updateExportFile).not.toHaveBeenCalled();
     });
+
+    it("should prepend the firm configuration of that firm to the main liquid", async () => {
+      const fixturesPath = path.join(__dirname, "../../../fixtures/market-repo");
+      await fsPromises.cp(fixturesPath, tempDir, { recursive: true });
+      const templateDir = path.join(tempDir, "export_files", "export_1");
+      await fsPromises.mkdir(path.join(templateDir, "firm_configurations"), { recursive: true });
+      await fsPromises.writeFile(path.join(templateDir, "firm_configurations", "firm_1001.liquid"), "Firm 1001 configuration");
+      const mainLiquid = await fsPromises.readFile(path.join(templateDir, "main.liquid"), "utf-8");
+
+      SF.updateExportFile.mockResolvedValue({
+        data: { name_nl: "export_1" },
+      });
+
+      await toolkit.publishExportFileByName("firm", "1001", "export_1");
+
+      const templateSent = SF.updateExportFile.mock.calls[0][3];
+      expect(templateSent.text).toBe(
+        `{% comment %}FIRM CONFIGURATION START{% endcomment %}\nFirm 1001 configuration\n{% comment %}FIRM CONFIGURATION END{% endcomment %}\n${mainLiquid}`
+      );
+    });
   });
 
   describe("publishExportFileById", () => {
@@ -89,6 +109,26 @@ describe("update-export-file", () => {
       const result = await toolkit.publishExportFileById("firm", "1001", 99999);
       expect(result).toBe(false);
       expect(consola.error).toHaveBeenCalledWith(expect.stringContaining("No template found"));
+    });
+
+    it("should prepend the firm configuration of that firm to the main liquid", async () => {
+      const fixturesPath = path.join(__dirname, "../../../fixtures/market-repo");
+      await fsPromises.cp(fixturesPath, tempDir, { recursive: true });
+      const templateDir = path.join(tempDir, "export_files", "export_1");
+      await fsPromises.mkdir(path.join(templateDir, "firm_configurations"), { recursive: true });
+      await fsPromises.writeFile(path.join(templateDir, "firm_configurations", "firm_1001.liquid"), "Firm 1001 configuration");
+      const mainLiquid = await fsPromises.readFile(path.join(templateDir, "main.liquid"), "utf-8");
+
+      SF.updateExportFile.mockResolvedValue({
+        data: { name_nl: "export_1" },
+      });
+
+      await toolkit.publishExportFileById("firm", "1001", 2201);
+
+      const templateSent = SF.updateExportFile.mock.calls[0][3];
+      expect(templateSent.text).toBe(
+        `{% comment %}FIRM CONFIGURATION START{% endcomment %}\nFirm 1001 configuration\n{% comment %}FIRM CONFIGURATION END{% endcomment %}\n${mainLiquid}`
+      );
     });
   });
 });

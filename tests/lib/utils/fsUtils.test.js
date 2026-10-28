@@ -888,4 +888,19 @@ describe("fsUtils", () => {
       mockExit.mockRestore();
     });
   });
+  describe("readFirmConfiguration", () => {
+    it("should return the content of the firm configuration", () => {
+      const folder = path.join(tempDir, "reconciliation_texts", "handle_1", "firm_configurations");
+      fs.mkdirSync(folder, { recursive: true });
+      fs.writeFileSync(path.join(folder, "firm_100.liquid"), "Firm 100 configuration");
+
+      expect(fsUtils.readFirmConfiguration("reconciliationText", "handle_1", 100)).toBe("Firm 100 configuration");
+    });
+
+    it("should return null when the firm has no configuration", () => {
+      fs.mkdirSync(path.join(tempDir, "reconciliation_texts", "handle_1"), { recursive: true });
+
+      expect(fsUtils.readFirmConfiguration("reconciliationText", "handle_1", 100)).toBeNull();
+    });
+  });
 });

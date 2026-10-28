@@ -98,6 +98,8 @@ The CLI will stick to some conventions regarding the structure and organization 
             /text_parts
                 part_1.liquid
                 part_2.liquid
+            /firm_configurations
+                firm_[firm_id].liquid
             /tests
                 README.md
                 [handle]_liquid_test.yml
@@ -112,6 +114,8 @@ The CLI will stick to some conventions regarding the structure and organization 
             /text_parts
                 part_1.liquid
                 part_2.liquid
+            /firm_configurations
+                firm_[firm_id].liquid
     /account_templates
         /[name_nl]
             main.liquid
@@ -119,6 +123,8 @@ The CLI will stick to some conventions regarding the structure and organization 
             /text_parts
                 part_1.liquid
                 part_2.liquid
+            /firm_configurations
+                firm_[firm_id].liquid
             /tests
                 README.md
                 [name_nl]_liquid_test.yml
@@ -150,6 +156,7 @@ The optional `/workflows` directory groups templates so statistics can be report
 
 - As you can see in the previous diagram, we use `handle` for Reconciliation Texts, `name` for Shared Parts and Export Files and `name_nl` for Account Templates as their identifiers. We _strongly recommend to keep them unique_ since they will be used to name the directories, liquid files and yaml files and also to identify templates while running each of the commands. The only case where duplicate handles are supported in a single firm, are templates that are added from a marketplace package (so you could have one custom reconciliation text and one from the marketplace using the same handle, the CLI will skip the one from the marketplace and try to identify the custom one).
 - The principal file of a Reconciliation Text, Export File or Account Template is always named `main.liquid` while every part is stored inside `/text_parts`.
+- The optional `/firm_configurations` directory of a Reconciliation Text, Export File or Account Template holds liquid for one firm only, named `firm_[firm_id].liquid`. When you update the template in that firm, the CLI prepends this file to `main.liquid` between `FIRM CONFIGURATION START` and `FIRM CONFIGURATION END` comment markers. Other firms, partners, new templates and liquid tests do not get it. When you import the template, the CLI removes the marked block, so your local `main.liquid` stays unchanged.
 - For shared parts, since there is only one liquid file, we use the `name` property to give the name to the liquid file.
 - All templates always have a `config.json` file, where all the details of the template are stored.
 - Reconciliation Texts and Shared Parts must be named using only alphanumeric characters and underscores. Meanwhile, Account Templates and Export Files should exclude backslashes and forward slashes from their name, to avoid any potential conflicts with the directory structure.

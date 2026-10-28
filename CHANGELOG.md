@@ -2,6 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] (24/09/2026)
+Added firm configurations. Put firm-specific liquid in `firm_configurations/firm_<firm_id>.liquid` inside a reconciliation text, account template or export file. When you update the template in that firm, the CLI prepends this liquid to `main.liquid` between `FIRM CONFIGURATION START` and `FIRM CONFIGURATION END` comment markers. Other firms and partners do not get it. When you import the template, the CLI removes the marked block, so the local `main.liquid` stays unchanged.
+
 ## [1.63.1] (06/11/2026)
 Fix `create-account-template -p <partner-id>` dropping the partner's `mapping_list_ranges`. The create payload was always filtered down to `firm` ranges, so a template created on a partner arrived with no mapping list association at all — only its base `account_range`. The follow-up `update-account-template` then had to *add* the range instead of updating it, which the API rejects with `422 Not allowed to add range for mapping list <id>`.
 
@@ -99,7 +102,7 @@ Update description of the `silverfin update-all-templates` command
 In this update we solved a bug related to the `silverfin run-test -p "string pattern" -h template_handle` command. Previously, when we run tests and define a pattern, those tests can include an alias, but the anchor was defined in a different section that gets filtered out when running the tests. This has now been resolved.
 
 ## [1.52.0] (12/01/2026)
-This update improves test execution performance when running tests with status checks across multiple template handles. 
+This update improves test execution performance when running tests with status checks across multiple template handles.
 Tests are now run in parallel for multiple handles when using the `--status` flag, significantly reducing the overall execution time. Previously, tests with status checks for multiple handles would run sequentially, but now they leverage parallel processing for better efficiency. This change only affects the `silverfin run-test` command when both multiple handles and the status flag are used together.
 
 ## [1.51.0] (08/01/2026)

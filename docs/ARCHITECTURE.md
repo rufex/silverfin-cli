@@ -75,8 +75,8 @@ OAuth flow: `authorizeFirm`, `refreshFirm`, `refreshPartner`; private helpers pr
 Four classes with an identical static shape — `ReconciliationText`, `AccountTemplate`, `ExportFile`, `SharedPart`. They are the only place that knows the on-disk layout of a template.
 
 Each exposes:
-- `save(type, envId, template)` — API payload → folders, `main.liquid`, text parts, `config.json`, liquid-test stub
-- `read(handle|name)` — disk → API payload
+- `save(type, envId, template)` — API payload → folders, `main.liquid`, text parts, `config.json`, liquid-test stub. Removes a marked firm configuration from `main.liquid`.
+- `read(handle|name, type?, envId?)` — disk → API payload. For `type === "firm"`, prepends `firm_configurations/firm_<envId>.liquid` to the main liquid (not `SharedPart`).
 - `updateTemplateId(type, envId, handle|name, templateId)` — record the remote ID in `config.json`
 
 with private statics for config preparation, part filtering, locale defaults, folder-name validation, and main/parts liquid read+create. `SharedPart` additionally has `checkTemplateType` and `#processUsedIn` for the templates a shared part is linked to.
@@ -149,7 +149,7 @@ All filesystem access. Constants `FOLDERS`, `TEMPLATE_TYPES`, `SILVERFIN_URL_PAT
 **Contains:** plain values and nothing else. It requires no other module, so any module can require it without creating a cycle. A constant used by one file only stays in that file.
 
 ### `templateUtils.js`
-Template-type vocabulary and name validation: `TEMPLATES_NAME_ATTRIBUTE`, `TEMPLATE_TYPE_NAMES`, `TEMPLATE_MAP_TYPES`, `FILE_NAME_PROBLEMS`, `getTemplateName`, `checkValidName`, `fileNameProblem`, `isSafeName`, `filterParts`, `missingLiquidCode`, `missingNameNL`.
+Template-type vocabulary and name validation: `TEMPLATES_NAME_ATTRIBUTE`, `TEMPLATE_TYPE_NAMES`, `TEMPLATE_MAP_TYPES`, `FILE_NAME_PROBLEMS`, `getTemplateName`, `checkValidName`, `fileNameProblem`, `isSafeName`, `filterParts`, `addFirmConfiguration`, `removeFirmConfiguration`, `missingLiquidCode`, `missingNameNL`.
 **Contains:** the mapping between API type names and internal type keys. New template types are registered here first.
 
 ### `errorUtils.js`

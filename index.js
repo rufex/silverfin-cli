@@ -153,7 +153,7 @@ async function publishReconciliationByHandle(
 
     consola.debug(`Updating reconciliation ${handle}...`);
 
-    const template = await ReconciliationText.read(handle);
+    const template = await ReconciliationText.read(handle, type, envId);
     if (!template) return;
 
     // Add API-only required fields
@@ -213,7 +213,7 @@ async function publishReconciliationById(type, envId, reconciliationId, message 
 
     consola.debug(`Updating reconciliation with ID ${reconciliationId} (handle: ${matchingHandle})...`);
 
-    const template = await ReconciliationText.read(matchingHandle);
+    const template = await ReconciliationText.read(matchingHandle, type, envId);
     if (!template) return;
 
     // Add API-only required fields
@@ -399,7 +399,7 @@ async function publishExportFileByName(
 
     consola.debug(`Updating export file ${name}...`);
 
-    const template = await ExportFile.read(name);
+    const template = await ExportFile.read(name, type, envId);
     if (!template) return;
 
     // Add API-only required fields
@@ -458,7 +458,7 @@ async function publishExportFileById(type, envId, exportFileId, message = "Updat
 
     consola.debug(`Updating export file with ID ${exportFileId} (handle: ${matchingHandle})...`);
 
-    const template = await ExportFile.read(matchingHandle);
+    const template = await ExportFile.read(matchingHandle, type, envId);
     if (!template) return;
 
     // Add API-only required fields
@@ -637,7 +637,7 @@ async function publishAccountTemplateByName(
 
     consola.debug(`Updating account template ${name}...`);
 
-    const template = await AccountTemplate.read(name);
+    const template = await AccountTemplate.read(name, type, envId);
     if (!template) return;
 
     // Add API-only required fields
@@ -702,7 +702,7 @@ async function publishAccountTemplateById(type, envId, accountTemplateId, messag
 
     consola.debug(`Updating account template with ID ${accountTemplateId} (handle: ${matchingHandle})...`);
 
-    const template = await AccountTemplate.read(matchingHandle);
+    const template = await AccountTemplate.read(matchingHandle, type, envId);
     if (!template) return;
 
     // Add API-only required fields

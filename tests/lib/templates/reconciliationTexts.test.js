@@ -5,7 +5,15 @@ const path = require("path");
 const templateUtils = require("../../../lib/utils/templateUtils");
 const { ReconciliationText } = require("../../../lib/templates/reconciliationText");
 
-jest.mock("../../../lib/utils/templateUtils");
+// Firm configuration helpers are pure string functions: keep their real behaviour
+jest.mock("../../../lib/utils/templateUtils", () => {
+  const actual = jest.requireActual("../../../lib/utils/templateUtils");
+  return {
+    ...jest.createMockFromModule("../../../lib/utils/templateUtils"),
+    addFirmConfiguration: actual.addFirmConfiguration,
+    removeFirmConfiguration: actual.removeFirmConfiguration,
+  };
+});
 jest.mock("consola");
 
 // Load shared fixtures
@@ -334,16 +342,29 @@ describe("ReconciliationText", () => {
       expect(configSaved.name_se).toBe("Befintligt Svenskt Namn");
       expect(configSaved.name_fi).toBe("Olemassa Oleva Suomenkielinen Nimi");
     });
+
+    it("should remove the firm configuration from the main liquid", async () => {
+      templateUtils.missingLiquidCode.mockReturnValue(false);
+      templateUtils.checkValidName.mockReturnValue(true);
+      templateUtils.filterParts.mockReturnValue({});
+      const actualTemplateUtils = jest.requireActual("../../../lib/utils/templateUtils");
+      const text = actualTemplateUtils.addFirmConfiguration(template.text, "{% assign firm_setting = true %}");
+
+      await ReconciliationText.save("firm", 100, { ...template, text, text_parts: [] });
+
+      const mainLiquidContent = await fsPromises.readFile(mainLiquidPath, "utf-8");
+      expect(mainLiquidContent).toBe(template.text);
+    });
   });
 
   describe("read", () => {
     const handle = "example_handle";
-    const tempDir = path.join(process.cwd(), "tmp");
-    const templateDir = path.join(tempDir, "reconciliation_texts", handle);
-    const configPath = path.join(templateDir, "config.json");
-    const mainLiquidPath = path.join(templateDir, "main.liquid");
-    const testLiquidPath = path.join(templateDir, "tests", `${handle}_liquid_test.yml`);
-    const part1LiquidPath = path.join(templateDir, "text_parts", "part_1.liquid");
+    let tempDir;
+    let templateDir;
+    let configPath;
+    let mainLiquidPath;
+    let testLiquidPath;
+    let part1LiquidPath;
 
     const configContent = {
       id: { 100: 808080 },
@@ -364,9 +385,12 @@ describe("ReconciliationText", () => {
     };
 
     beforeEach(() => {
-      if (!fs.existsSync(tempDir)) {
-        fs.mkdirSync(tempDir, { recursive: true });
-      }
+      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-cli-test-"));
+      templateDir = path.join(tempDir, "reconciliation_texts", handle);
+      configPath = path.join(templateDir, "config.json");
+      mainLiquidPath = path.join(templateDir, "main.liquid");
+      testLiquidPath = path.join(templateDir, "tests", `${handle}_liquid_test.yml`);
+      part1LiquidPath = path.join(templateDir, "text_parts", "part_1.liquid");
       process.chdir(tempDir);
 
       // Create necessary directories and files
@@ -599,6 +623,39 @@ describe("ReconciliationText", () => {
       fs.unlinkSync(part1LiquidPath);
 
       expect(() => ReconciliationText.read(handle)).toThrow();
+    });
+
+    describe("firm configuration", () => {
+      beforeEach(() => {
+        const firmConfigurationPath = path.join(templateDir, "firm_configurations", "firm_100.liquid");
+        fs.mkdirSync(path.dirname(firmConfigurationPath), { recursive: true });
+        fs.writeFileSync(firmConfigurationPath, "Firm 100 configuration");
+      });
+
+      it("should prepend the firm configuration to the main liquid for that firm", () => {
+        const result = ReconciliationText.read(handle, "firm", 100);
+
+        const actualTemplateUtils = jest.requireActual("../../../lib/utils/templateUtils");
+        expect(result.text).toBe(actualTemplateUtils.addFirmConfiguration("Main liquid content", "Firm 100 configuration"));
+      });
+
+      it("should not prepend a configuration of another firm", () => {
+        const result = ReconciliationText.read(handle, "firm", 200);
+
+        expect(result.text).toBe("Main liquid content");
+      });
+
+      it("should not prepend the firm configuration for a partner", () => {
+        const result = ReconciliationText.read(handle, "partner", 100);
+
+        expect(result.text).toBe("Main liquid content");
+      });
+
+      it("should not prepend the firm configuration without an environment", () => {
+        const result = ReconciliationText.read(handle);
+
+        expect(result.text).toBe("Main liquid content");
+      });
     });
   });
 });

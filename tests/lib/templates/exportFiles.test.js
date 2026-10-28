@@ -5,7 +5,15 @@ const path = require("path");
 const templateUtils = require("../../../lib/utils/templateUtils");
 const { ExportFile } = require("../../../lib/templates/exportFile");
 
-jest.mock("../../../lib/utils/templateUtils");
+// Firm configuration helpers are pure string functions: keep their real behaviour
+jest.mock("../../../lib/utils/templateUtils", () => {
+  const actual = jest.requireActual("../../../lib/utils/templateUtils");
+  return {
+    ...jest.createMockFromModule("../../../lib/utils/templateUtils"),
+    addFirmConfiguration: actual.addFirmConfiguration,
+    removeFirmConfiguration: actual.removeFirmConfiguration,
+  };
+});
 jest.mock("consola");
 
 // Load shared fixtures
@@ -175,6 +183,77 @@ describe("ExportFile", () => {
       // Check Old Part liquid file
       const oldPartLiquidContent = await fsPromises.readFile(oldPartLiquidPath, "utf-8");
       expect(oldPartLiquidContent).toBe(existingPartContent);
+    });
+
+    it("should remove the firm configuration from the main liquid", async () => {
+      templateUtils.missingNameNL.mockReturnValue(false);
+      templateUtils.missingLiquidCode.mockReturnValue(false);
+      templateUtils.checkValidName.mockReturnValue(true);
+      templateUtils.filterParts.mockReturnValue({});
+      const actualTemplateUtils = jest.requireActual("../../../lib/utils/templateUtils");
+      const text = actualTemplateUtils.addFirmConfiguration(template.text, "{% assign firm_setting = true %}");
+
+      await ExportFile.save("firm", 100, { ...template, text, text_parts: [] });
+
+      const mainLiquidContent = await fsPromises.readFile(mainLiquidPath, "utf-8");
+      expect(mainLiquidContent).toBe(template.text);
+    });
+  });
+  describe("read", () => {
+    const name = "test_export_file";
+    let tempDir;
+    let templateDir;
+
+    beforeEach(() => {
+      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "sf-cli-test-"));
+      templateDir = path.join(tempDir, "export_files", name);
+      fs.mkdirSync(templateDir, { recursive: true });
+      process.chdir(tempDir);
+      fs.writeFileSync(path.join(templateDir, "config.json"), JSON.stringify({ id: { 100: 808080 }, name_nl: name, text: "main.liquid", text_parts: {} }));
+      fs.writeFileSync(path.join(templateDir, "main.liquid"), "Main liquid content");
+
+      templateUtils.checkValidName.mockReturnValue(true);
+    });
+
+    afterEach(() => {
+      process.chdir(path.resolve(__dirname, "../../.."));
+      if (fs.existsSync(tempDir)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+      jest.resetAllMocks();
+    });
+
+    describe("firm configuration", () => {
+      beforeEach(() => {
+        const firmConfigurationPath = path.join(templateDir, "firm_configurations", "firm_100.liquid");
+        fs.mkdirSync(path.dirname(firmConfigurationPath), { recursive: true });
+        fs.writeFileSync(firmConfigurationPath, "Firm 100 configuration");
+      });
+
+      it("should prepend the firm configuration to the main liquid for that firm", () => {
+        const result = ExportFile.read(name, "firm", 100);
+
+        const actualTemplateUtils = jest.requireActual("../../../lib/utils/templateUtils");
+        expect(result.text).toBe(actualTemplateUtils.addFirmConfiguration("Main liquid content", "Firm 100 configuration"));
+      });
+
+      it("should not prepend a configuration of another firm", () => {
+        const result = ExportFile.read(name, "firm", 200);
+
+        expect(result.text).toBe("Main liquid content");
+      });
+
+      it("should not prepend the firm configuration for a partner", () => {
+        const result = ExportFile.read(name, "partner", 100);
+
+        expect(result.text).toBe("Main liquid content");
+      });
+
+      it("should not prepend the firm configuration without an environment", () => {
+        const result = ExportFile.read(name);
+
+        expect(result.text).toBe("Main liquid content");
+      });
     });
   });
 });

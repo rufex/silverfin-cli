@@ -275,4 +275,35 @@ describe("templateUtils", () => {
       expect(consola.warn).toHaveBeenCalled();
     });
   });
+  describe("addFirmConfiguration", () => {
+    it("should prepend the configuration between markers", () => {
+      const result = templateUtils.addFirmConfiguration("Main", "Config");
+
+      expect(result).toBe("{% comment %}FIRM CONFIGURATION START{% endcomment %}\nConfig\n{% comment %}FIRM CONFIGURATION END{% endcomment %}\nMain");
+    });
+  });
+
+  describe("removeFirmConfiguration", () => {
+    it("should give back the original main liquid", () => {
+      const text = templateUtils.addFirmConfiguration("Main\nline 2\n", "Config\nline 2");
+
+      expect(templateUtils.removeFirmConfiguration(text)).toBe("Main\nline 2\n");
+    });
+
+    it("should remove an empty configuration", () => {
+      const text = templateUtils.addFirmConfiguration("Main", "");
+
+      expect(templateUtils.removeFirmConfiguration(text)).toBe("Main");
+    });
+
+    it("should not change a text without a configuration", () => {
+      expect(templateUtils.removeFirmConfiguration("Main")).toBe("Main");
+    });
+
+    it("should not remove a configuration that is not at the start", () => {
+      const text = `Main\n${templateUtils.addFirmConfiguration("", "Config")}`;
+
+      expect(templateUtils.removeFirmConfiguration(text)).toBe(text);
+    });
+  });
 });

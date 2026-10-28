@@ -317,6 +317,8 @@ Source: `index.js` → `lib/templates/accountTemplate.js`
 | `publishAccountTemplateByName` | should return false when config has no matching firm id | Verifies that the update API is not called and `false` is returned when the config has no entry for the requested firm. |
 | `publishAccountTemplateById` | should update account template when matching local template found by id | Verifies that when a local template is matched by its remote ID the update API is called and a success message is logged. |
 | `publishAccountTemplateById` | should return false when no local account template has the given id | Verifies that when no local template matches the given ID an error is logged and `false` is returned. |
+| `publishAccountTemplateByName` | should prepend the firm configuration of that firm to the main liquid | Verifies that the text sent to the update API starts with the marked `firm_1001.liquid` content, followed by `main.liquid`. |
+| `publishAccountTemplateById` | should prepend the firm configuration of that firm to the main liquid | Verifies that the text sent to the update API starts with the marked `firm_1001.liquid` content, followed by `main.liquid`. |
 
 ---
 
@@ -330,6 +332,8 @@ Source: `index.js` → `lib/templates/exportFile.js`
 | `publishExportFileByName` | should return false when config has no matching firm id | Verifies the update API is not called and `false` is returned when the config has no entry for the firm. |
 | `publishExportFileById` | should update export file when matching local file found by id | Verifies that the update API is called and a success message is logged when a local file is matched by its remote ID. |
 | `publishExportFileById` | should return false when no local export file has the given id | Verifies that when no local template matches the given ID an error is logged and `false` is returned. |
+| `publishExportFileByName` | should prepend the firm configuration of that firm to the main liquid | Verifies that the text sent to the update API starts with the marked `firm_1001.liquid` content, followed by `main.liquid`. |
+| `publishExportFileById` | should prepend the firm configuration of that firm to the main liquid | Verifies that the text sent to the update API starts with the marked `firm_1001.liquid` content, followed by `main.liquid`. |
 
 ---
 
@@ -343,6 +347,8 @@ Source: `index.js` → `lib/templates/reconciliationText.js`
 | `publishReconciliationByHandle` | should return false when config has no matching firm id | Verifies the update API is not called and `false` is returned when the config lacks an entry for the requested firm. |
 | `publishReconciliationById` | should update reconciliation when matching handle found by ID | Verifies the update API is called with the correct ID and a success message is logged when a local template is resolved from the given ID. |
 | `publishReconciliationById` | should return false when no local template has the given id | Verifies that when no local template matches the ID an error is logged and `false` is returned. |
+| `publishReconciliationByHandle` | should prepend the firm configuration of that firm to the main liquid | Verifies that the text sent to the update API starts with the marked `firm_1001.liquid` content, followed by `main.liquid`. |
+| `publishReconciliationById` | should prepend the firm configuration of that firm to the main liquid | Verifies that the text sent to the update API starts with the marked `firm_1001.liquid` content, followed by `main.liquid`. |
 
 ---
 
@@ -632,6 +638,11 @@ Source: `lib/templates/accountTemplate.js`
 | `AccountTemplate.save` | should not overwrite existing YAML test files when importing a template | Verifies that a YAML file with existing test content is not replaced with the default stub. |
 | `AccountTemplate.read` | should read and process the account template correctly | Verifies that `read` assembles the correct object from `config.json`, `main.liquid`, and text-part files. |
 | `AccountTemplate.read` | should create liquid test file if it's missing | Verifies that `read` creates a default YAML stub when the test file does not yet exist. |
+| `AccountTemplate.save` | should remove the firm configuration from the main liquid | Verifies that a marked firm configuration at the start of the API text is not written to `main.liquid`. |
+| `AccountTemplate.read` | should prepend the firm configuration to the main liquid for that firm | Verifies that `read(name, "firm", id)` prepends `firm_configurations/firm_<id>.liquid` between markers. |
+| `AccountTemplate.read` | should not prepend a configuration of another firm | Verifies that the text is `main.liquid` only when the firm has no configuration file. |
+| `AccountTemplate.read` | should not prepend the firm configuration for a partner | Verifies that a partner read never prepends a firm configuration. |
+| `AccountTemplate.read` | should not prepend the firm configuration without an environment | Verifies that `read(name)` keeps its old behaviour. |
 
 ---
 
@@ -646,6 +657,11 @@ Source: `lib/templates/exportFile.js`
 | `ExportFile.save` | should create the necessary files and store template's relevant details | Verifies that the folder, `main.liquid`, text-part files, and `config.json` are created with correct content. |
 | `ExportFile.save` | should fetch an existing template's config and update with new details | Verifies that existing firm IDs in `config.json` are preserved while new fields are merged in. |
 | `ExportFile.save` | should not replace or delete unspecified text_parts | Verifies that text-part files not present in the current API response remain on disk after save. |
+| `ExportFile.save` | should remove the firm configuration from the main liquid | Verifies that a marked firm configuration at the start of the API text is not written to `main.liquid`. |
+| `ExportFile.read` | should prepend the firm configuration to the main liquid for that firm | Verifies that `read(name, "firm", id)` prepends `firm_configurations/firm_<id>.liquid` between markers. |
+| `ExportFile.read` | should not prepend a configuration of another firm | Verifies that the text is `main.liquid` only when the firm has no configuration file. |
+| `ExportFile.read` | should not prepend the firm configuration for a partner | Verifies that a partner read never prepends a firm configuration. |
+| `ExportFile.read` | should not prepend the firm configuration without an environment | Verifies that `read(name)` keeps its old behaviour. |
 
 ---
 
@@ -676,6 +692,11 @@ Source: `lib/templates/reconciliationText.js`
 | `ReconciliationText.read` | should include downloadable_as_docx when externally_managed is true | Verifies that `downloadable_as_docx` is included in the result when the template is externally managed. |
 | `ReconciliationText.read` | should handle templates with custom locale names | Verifies that all locale name fields are correctly read and returned. |
 | `ReconciliationText.read` | should add missing locale names to config with handle as fallback | Verifies that when locale name fields are absent the handle is used as the fallback value for `name_nl`. |
+| `ReconciliationText.save` | should remove the firm configuration from the main liquid | Verifies that a marked firm configuration at the start of the API text is not written to `main.liquid`. |
+| `ReconciliationText.read` | should prepend the firm configuration to the main liquid for that firm | Verifies that `read(name, "firm", id)` prepends `firm_configurations/firm_<id>.liquid` between markers. |
+| `ReconciliationText.read` | should not prepend a configuration of another firm | Verifies that the text is `main.liquid` only when the firm has no configuration file. |
+| `ReconciliationText.read` | should not prepend the firm configuration for a partner | Verifies that a partner read never prepends a firm configuration. |
+| `ReconciliationText.read` | should not prepend the firm configuration without an environment | Verifies that `read(name)` keeps its old behaviour. |
 
 ---
 
@@ -828,6 +849,8 @@ Source: `lib/utils/fsUtils.js`
 | `getWorkflow` | should refuse the unsafe handle %p without reading any file | Verifies that a traversal handle is rejected before `readFileSync` is reached. |
 | `getWorkflow` | should accept a handle containing a dot | Verifies that a dot inside the name (as opposed to a leading dot or `..`) is allowed. |
 | `getWorkflow` | should not exit the process on any invalid workflow | Verifies that the helper leaves the exit decision to its caller. |
+| `readFirmConfiguration` | should return the content of the firm configuration | Verifies that the content of `firm_configurations/firm_<id>.liquid` is returned. |
+| `readFirmConfiguration` | should return null when the firm has no configuration | Verifies that `null` is returned when the file does not exist. |
 
 ---
 
@@ -889,6 +912,11 @@ Source: `lib/utils/templateUtils.js`
 | `missingNameNL` | should return true and warn when name_nl is missing but name_en is present | Verifies that `true` is returned and a warning is logged when `name_nl` is null. |
 | `missingNameNL` | should return true and warn when all names are missing | Verifies that `true` is returned and a warning is logged when both `name_nl` and `name_en` are empty. |
 | `missingNameNL` | should return true and warn when template is empty object | Verifies that `true` is returned and a warning is logged when the template object has no name fields at all. |
+| `addFirmConfiguration` | should prepend the configuration between markers | Verifies the exact marked block that is prepended to the main liquid. |
+| `removeFirmConfiguration` | should give back the original main liquid | Verifies that remove undoes add for a multi-line configuration. |
+| `removeFirmConfiguration` | should remove an empty configuration | Verifies that an empty marked block is removed. |
+| `removeFirmConfiguration` | should not change a text without a configuration | Verifies that a text without markers is returned unchanged. |
+| `removeFirmConfiguration` | should not remove a configuration that is not at the start | Verifies that only a block at the start of the text is removed. |
 
 ---
 

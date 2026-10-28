@@ -55,7 +55,7 @@ describe("Toolkit", () => {
       const result = await toolkit.publishReconciliationById(mockType, mockEnvId, mockReconciliationId, mockMessage);
 
       expect(fsUtils.findHandleByID).toHaveBeenCalledWith(mockType, mockEnvId, "reconciliationText", mockReconciliationId);
-      expect(ReconciliationText.read).toHaveBeenCalledWith(mockHandle);
+      expect(ReconciliationText.read).toHaveBeenCalledWith(mockHandle, mockType, mockEnvId);
       expect(SF.updateReconciliationText).toHaveBeenCalledWith(mockType, mockEnvId, mockReconciliationId, {
         ...mockTemplate,
         version_comment: mockMessage,
@@ -170,7 +170,7 @@ describe("Toolkit", () => {
       const result = await toolkit.publishExportFileById(mockType, mockEnvId, mockExportFileId, mockMessage);
 
       expect(fsUtils.findHandleByID).toHaveBeenCalledWith(mockType, mockEnvId, "exportFile", mockExportFileId);
-      expect(ExportFile.read).toHaveBeenCalledWith(mockHandle);
+      expect(ExportFile.read).toHaveBeenCalledWith(mockHandle, mockType, mockEnvId);
       expect(SF.updateExportFile).toHaveBeenCalledWith(mockType, mockEnvId, mockExportFileId, {
         ...mockTemplate,
         version_comment: mockMessage,
@@ -269,7 +269,7 @@ describe("Toolkit", () => {
       const result = await toolkit.publishAccountTemplateById(mockType, mockEnvId, mockAccountTemplateId, mockMessage);
 
       expect(fsUtils.findHandleByID).toHaveBeenCalledWith(mockType, mockEnvId, "accountTemplate", mockAccountTemplateId);
-      expect(AccountTemplate.read).toHaveBeenCalledWith(mockHandle);
+      expect(AccountTemplate.read).toHaveBeenCalledWith(mockHandle, mockType, mockEnvId);
       expect(SF.updateAccountTemplate).toHaveBeenCalledWith(mockType, mockEnvId, mockAccountTemplateId, {
         ...mockTemplate,
         version_comment: mockMessage,
