@@ -541,7 +541,7 @@ describe("ReconciliationText", () => {
       const result = ReconciliationText.read(handle);
 
       expect(result.downloadable_as_docx).toBeUndefined();
-      expect(require("consola").warn).toHaveBeenCalledWith(
+      expect(require("consola").info).toHaveBeenCalledWith(
         "The following attributes were skipped because they can only be updated when the template is externally managed: downloadable_as_docx."
       );
     });
