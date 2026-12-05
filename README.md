@@ -241,6 +241,19 @@ silverfin update-reconciliation --all
 
 > Note that the entire code of the template in Silverfin will be replaced with the one in your local repository.
 
+### Import all templates
+
+You can import all reconciliations, export files, account templates and shared parts with one command. Use `--existing` to import only the templates that are already in your repository, or `--all` to import all templates of the firm or partner.
+
+```bash
+silverfin import-all-templates --existing
+silverfin import-all-templates --all
+```
+
+If a template fails to import, the CLI continues with the other templates and exits with code `1`.
+
+> Note that the CLI will overwrite any existing template with the same handle or name.
+
 ### Shared Parts
 
 You can import and update Shared Parts using similar commands as for Reconciliations.

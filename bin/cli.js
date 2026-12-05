@@ -428,6 +428,31 @@ program
     toolkit.newAllSharedParts(settings.type, settings.envId);
   });
 
+// READ all templates
+program
+  .command("import-all-templates")
+  .description("Import all templates at once (reconciliations, export files, account templates and shared parts)")
+  .option("-f, --firm <firm-id>", "Specify the firm to be used", firmIdDefault)
+  .option("-p, --partner <partner-id>", "Specify the partner to be used")
+  .option("-a, --all", "Import all templates")
+  .option("-e, --existing", "Import all templates (already stored in the repository)")
+  .option("--yes", "Skip the prompt confirmation (optional)")
+  .action(async (options) => {
+    const { type, envId } = runCommandChecks(["all", "existing"], options, firmIdDefault);
+
+    if (options.all) {
+      await toolkit.fetchAllReconciliations(type, envId);
+      await toolkit.fetchAllExportFiles(type, envId);
+      await toolkit.fetchAllAccountTemplates(type, envId);
+      await toolkit.fetchAllSharedParts(type, envId);
+    } else {
+      await toolkit.fetchExistingReconciliations(type, envId);
+      await toolkit.fetchExistingExportFiles(type, envId);
+      await toolkit.fetchExistingAccountTemplates(type, envId);
+      await toolkit.fetchExistingSharedParts(type, envId);
+    }
+  });
+
 // UPDATE all templates
 program
   .command("update-all-templates")

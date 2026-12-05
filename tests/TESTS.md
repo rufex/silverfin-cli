@@ -158,6 +158,19 @@ Source: `bin/cli.js` (Commander program)
 | silverfin company-data-copier exit codes exits 1 on an invalid source company id | Verifies a non-integer `--source-company-id` terminates the process with exit code 1. |
 | silverfin company-data-copier exit codes exits 1 on an invalid source ledger id | Verifies a non-integer `--source-ledger-ids` value terminates the process with exit code 1. |
 | silverfin company-data-copier exit codes exits 1 when a required option is missing | Verifies Commander's required-option check terminates the process with exit code 1. |
+| silverfin --help output contains import-all-templates | Verifies the `import-all-templates` subcommand is registered. |
+| silverfin import-all-templates should fail without --all or --existing | Verifies the command exits with code 1 when no mode is given. |
+| silverfin import-all-templates should fail with both --all and --existing | Verifies the two modes cannot be used together. |
+
+---
+
+### `tests/bin/cli/import-all-templates.test.js`
+Source: `bin/cli.js` (`import-all-templates`), with `index.js` mocked
+
+| Test | Description |
+|---|---|
+| `--existing` / `--all` should import every template type in sequence | Verifies that the four fetch functions run one after the other. |
+| should import from a partner | Verifies that `--partner` is passed on to each fetch function. |
 
 ---
 

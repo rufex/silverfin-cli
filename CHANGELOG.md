@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] (05/12/2026)
+Added `silverfin import-all-templates`, which imports reconciliations, export files, account templates and shared parts at once, with `--existing` (templates already in the repository) or `--all`, from a firm or a partner.
+A template that fails to import no longer stops `import-* --existing` or `import-* --all`. The CLI reports it, continues with the other templates and exits with code `1`.
+
 ## [2.0.0] (24/09/2026)
 Added firm configurations. Put firm-specific liquid in `firm_configurations/firm_<firm_id>.liquid` inside a reconciliation text, account template or export file. When you update the template in that firm, the CLI prepends this liquid to `main.liquid` between `FIRM CONFIGURATION START` and `FIRM CONFIGURATION END` comment markers. Other firms and partners do not get it. When you import the template, the CLI removes the marked block, so the local `main.liquid` stays unchanged.
 

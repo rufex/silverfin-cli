@@ -42,6 +42,10 @@ describe("bin/cli.js Commander wiring", () => {
       expect(helpOutput).toMatch(/import-reconciliation/);
     });
 
+    it("output contains import-all-templates", () => {
+      expect(helpOutput).toMatch(/import-all-templates/);
+    });
+
     it("output contains update-reconciliation", () => {
       expect(helpOutput).toMatch(/update-reconciliation/);
     });
@@ -158,6 +162,16 @@ describe("bin/cli.js Commander wiring", () => {
     it("--add-diffs-folder without --from-zip is rejected before touching the partner API", () => {
       const output = runCli("run-sampler --add-diffs-folder");
       expect(output).toMatch(/--add-diffs-folder requires --from-zip/);
+    });
+  });
+
+  describe("silverfin import-all-templates", () => {
+    it("should fail without --all or --existing", () => {
+      expect(runCliExitCode("import-all-templates --firm 100 --yes")).toBe(1);
+    });
+
+    it("should fail with both --all and --existing", () => {
+      expect(runCliExitCode("import-all-templates --firm 100 --all --existing --yes")).toBe(1);
     });
   });
 });
