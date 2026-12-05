@@ -7,26 +7,34 @@ const { firmCredentials } = require("./lib/api/firmCredentials");
 const { ExportFile } = require("./lib/templates/exportFile");
 const { AccountTemplate } = require("./lib/templates/accountTemplate");
 const { consola } = require("consola");
+const { AuthFailureError } = require("./lib/utils/authError");
+
+// @returns false when the template is not found
+async function importReconciliationById(type, envId, id) {
+  const template = await SF.readReconciliationTextById(type, envId, id);
+  if (!template || !template.data) {
+    consola.error(`Reconciliation with id ${id} wasn't found in ${type} ${envId}`);
+    return false;
+  }
+
+  const saved = await ReconciliationText.save(type, envId, template.data);
+
+  if (saved) {
+    consola.success(`Reconciliation "${template.data.handle}" imported from ${type} ${envId}`);
+  }
+
+  return {
+    type,
+    envId,
+    template,
+  };
+}
 
 async function fetchReconciliationById(type, envId, id) {
   try {
-    const template = await SF.readReconciliationTextById(type, envId, id);
-    if (!template || !template.data) {
-      consola.error(`Reconciliation with id ${id} wasn't found in ${type} ${envId}`);
-      process.exit(1);
-    }
-
-    const saved = await ReconciliationText.save(type, envId, template.data);
-
-    if (saved) {
-      consola.success(`Reconciliation "${template.data.handle}" imported from ${type} ${envId}`);
-    }
-
-    return {
-      type,
-      envId,
-      template,
-    };
+    const result = await importReconciliationById(type, envId, id);
+    if (!result) process.exit(1);
+    return result;
   } catch (error) {
     consola.error(error);
     process.exit(1);
@@ -66,6 +74,20 @@ async function fetchReconciliationByHandle(type, envId, handle) {
   }
 }
 
+// Import one template of a batch. A failure is reported and sets the exit code, but does not stop the batch.
+// `importTemplate` returns false when it has already reported why it failed
+async function importInBatch(name, importTemplate) {
+  try {
+    if ((await importTemplate()) !== false) return;
+    errorUtils.importFailed(name);
+  } catch (error) {
+    // Every next call would fail too
+    if (error instanceof AuthFailureError) errorUtils.errorHandler(error);
+    errorUtils.importFailed(name, error);
+  }
+  process.exitCode = 1;
+}
+
 async function fetchAllReconciliations(type, envId, page = 1) {
   const templates = await SF.readReconciliationTexts(type, envId, page);
   if (templates.length == 0) {
@@ -76,16 +98,14 @@ async function fetchAllReconciliations(type, envId, page = 1) {
   }
 
   for (const template of templates) {
-    try {
+    await importInBatch(template.handle, async () => {
       const saved = await ReconciliationText.save(type, envId, template);
 
       if (saved) consola.success(`Reconciliation "${template.handle}" imported from ${type} ${envId}`);
-    } catch (error) {
-      consola.error(error);
-    }
+    });
   }
 
-  fetchAllReconciliations(type, envId, page + 1);
+  await fetchAllReconciliations(type, envId, page + 1);
 }
 
 async function fetchExistingReconciliations(type, envId) {
@@ -97,7 +117,7 @@ async function fetchExistingReconciliations(type, envId) {
   }
 
   for (const handle of templates) {
-    try {
+    await importInBatch(handle, async () => {
       const configPresent = fsUtils.configExists("reconciliationText", handle);
 
       if (!configPresent) {
@@ -110,11 +130,9 @@ async function fetchExistingReconciliations(type, envId) {
       if (!templateId) {
         errorUtils.missingReconciliationId(handle);
       } else {
-        await fetchReconciliationById(type, envId, templateId);
+        return importReconciliationById(type, envId, templateId);
       }
-    } catch (error) {
-      consola.error(error);
-    }
+    });
   }
 }
 
@@ -299,25 +317,32 @@ async function fetchExportFileByName(type, envId, name) {
   }
 }
 
+// @returns false when the template is not found
+async function importExportFileById(type, envId, id) {
+  const template = await SF.readExportFileById(type, envId, id);
+
+  if (!template) {
+    consola.error(`Export file with id ${id} wasn't found in ${type} ${envId}`);
+    return false;
+  }
+
+  const saved = ExportFile.save(type, envId, template);
+  if (saved) {
+    consola.success(`Export file "${template.name}" imported from ${type} ${envId}`);
+  }
+
+  return {
+    type,
+    envId,
+    template,
+  };
+}
+
 async function fetchExportFileById(type, envId, id) {
   try {
-    const template = await SF.readExportFileById(type, envId, id);
-
-    if (!template) {
-      consola.error(`Export file with id ${id} wasn't found in ${type} ${envId}`);
-      process.exit(1);
-    }
-
-    const saved = ExportFile.save(type, envId, template);
-    if (saved) {
-      consola.success(`Export file "${template.name}" imported from ${type} ${envId}`);
-    }
-
-    return {
-      type,
-      envId,
-      template,
-    };
+    const result = await importExportFileById(type, envId, id);
+    if (!result) process.exit(1);
+    return result;
   } catch (error) {
     consola.error(error);
     process.exit(1);
@@ -334,14 +359,16 @@ async function fetchAllExportFiles(type, envId, page = 1) {
     return;
   }
 
-  templates.forEach(async (template) => {
-    const saved = ExportFile.save(type, envId, template);
+  for (const template of templates) {
+    await importInBatch(template?.name_nl, () => {
+      const saved = ExportFile.save(type, envId, template);
 
-    if (saved) {
-      consola.success(`Export file "${template?.name_nl}" imported from ${type} ${envId}`);
-    }
-  });
-  fetchAllExportFiles(type, envId, page + 1);
+      if (saved) {
+        consola.success(`Export file "${template?.name_nl}" imported from ${type} ${envId}`);
+      }
+    });
+  }
+  await fetchAllExportFiles(type, envId, page + 1);
 }
 
 async function fetchExistingExportFiles(type, envId) {
@@ -351,17 +378,19 @@ async function fetchExistingExportFiles(type, envId) {
     return;
   }
 
-  templates.forEach(async (name) => {
-    const templateConfig = fsUtils.readConfig("exportFile", name);
-    const templateId = fsUtils.getTemplateId(type, envId, templateConfig);
+  for (const name of templates) {
+    await importInBatch(name, () => {
+      const templateConfig = fsUtils.readConfig("exportFile", name);
+      const templateId = fsUtils.getTemplateId(type, envId, templateConfig);
 
-    if (!templateId) {
-      errorUtils.missingExportFileId(name);
-      return false;
-    }
+      if (!templateId) {
+        errorUtils.missingExportFileId(name);
+        return;
+      }
 
-    await fetchExportFileById(type, envId, templateId);
-  });
+      return importExportFileById(type, envId, templateId);
+    });
+  }
 }
 
 async function publishExportFileByName(
@@ -545,19 +574,26 @@ async function fetchAccountTemplateByName(type, envId, name) {
   }
 }
 
+// @returns false when the template is not found
+async function importAccountTemplateById(type, envId, id) {
+  const template = await SF.readAccountTemplateById(type, envId, id);
+
+  if (!template) {
+    consola.error(`Account template ${id} wasn't found in ${type} ${envId}`);
+    return false;
+  }
+
+  const saved = AccountTemplate.save(type, envId, template);
+  if (saved) {
+    consola.success(`Account template "${template?.name_nl}" imported from ${type} ${envId}`);
+  }
+
+  return true;
+}
+
 async function fetchAccountTemplateById(type, envId, id) {
   try {
-    const template = await SF.readAccountTemplateById(type, envId, id);
-
-    if (!template) {
-      consola.error(`Account template ${id} wasn't found in ${type} ${envId}`);
-      process.exit(1);
-    }
-
-    const saved = AccountTemplate.save(type, envId, template);
-    if (saved) {
-      consola.success(`Account template "${template?.name_nl}" imported from ${type} ${envId}`);
-    }
+    if (!(await importAccountTemplateById(type, envId, id))) process.exit(1);
   } catch (error) {
     consola.error(error);
     process.exit(1);
@@ -574,12 +610,14 @@ async function fetchAllAccountTemplates(type, envId, page = 1) {
     return;
   }
 
-  templates.forEach(async (template) => {
-    const saved = AccountTemplate.save(type, envId, template);
+  for (const template of templates) {
+    await importInBatch(template?.name_nl, () => {
+      const saved = AccountTemplate.save(type, envId, template);
 
-    if (saved) consola.success(`Account template "${template?.name_nl}" imported from ${type} ${envId}`);
-  });
-  fetchAllAccountTemplates(type, envId, page + 1);
+      if (saved) consola.success(`Account template "${template?.name_nl}" imported from ${type} ${envId}`);
+    });
+  }
+  await fetchAllAccountTemplates(type, envId, page + 1);
 }
 
 async function fetchExistingAccountTemplates(type, envId) {
@@ -589,17 +627,19 @@ async function fetchExistingAccountTemplates(type, envId) {
     return;
   }
 
-  templates.forEach(async (name) => {
-    const templateConfig = fsUtils.readConfig("accountTemplate", name);
-    const templateId = fsUtils.getTemplateId(type, envId, templateConfig);
+  for (const name of templates) {
+    await importInBatch(name, () => {
+      const templateConfig = fsUtils.readConfig("accountTemplate", name);
+      const templateId = fsUtils.getTemplateId(type, envId, templateConfig);
 
-    if (!templateId) {
-      errorUtils.missingAccountTemplateId(name);
-      return false;
-    }
+      if (!templateId) {
+        errorUtils.missingAccountTemplateId(name);
+        return;
+      }
 
-    await fetchAccountTemplateById(type, envId, templateId);
-  });
+      return importAccountTemplateById(type, envId, templateId);
+    });
+  }
 }
 
 async function publishAccountTemplateByName(
@@ -785,18 +825,25 @@ async function newAllAccountTemplates(type, envId) {
   }
 }
 
+// @returns false when the template is not found
+async function importSharedPartById(type, envId, sharedPartId) {
+  const template = await SF.readSharedPartById(type, envId, sharedPartId);
+  if (!template || !template.data) {
+    consola.error(`Shared part ${sharedPartId} wasn't found in ${type} ${envId}`);
+    return false;
+  }
+
+  await SharedPart.save(type, envId, template.data);
+  consola.success(`Shared part "${template.data.name}" imported from ${type} ${envId}`);
+
+  return template.data;
+}
+
 async function fetchSharedPartById(type, envId, sharedPartId) {
   try {
-    const template = await SF.readSharedPartById(type, envId, sharedPartId);
-    if (!template || !template.data) {
-      consola.error(`Shared part ${sharedPartId} wasn't found in ${type} ${envId}`);
-      process.exit(1);
-    }
-
-    await SharedPart.save(type, envId, template.data);
-    consola.success(`Shared part "${template.data.name}" imported from ${type} ${envId}`);
-
-    return template.data;
+    const result = await importSharedPartById(type, envId, sharedPartId);
+    if (!result) process.exit(1);
+    return result;
   } catch (error) {
     consola.error(error);
     process.exit(1);
@@ -826,11 +873,7 @@ async function fetchAllSharedParts(type, envId, page = 1) {
   }
 
   for (const sharedPart of sharedParts) {
-    try {
-      await fetchSharedPartById(type, envId, sharedPart.id);
-    } catch (error) {
-      consola.error(error);
-    }
+    await importInBatch(sharedPart.name, () => importSharedPartById(type, envId, sharedPart.id));
   }
 
   await fetchAllSharedParts(type, envId, page + 1);
@@ -841,13 +884,13 @@ async function fetchExistingSharedParts(type, envId) {
   if (!templates) return;
 
   for (const name of templates) {
-    try {
+    await importInBatch(name, async () => {
       const configPresent = fsUtils.configExists("sharedPart", name);
 
       if (!configPresent) {
         consola.error(`Config file for shared part "${name}" not found`);
 
-        return;
+        return false;
       }
 
       const templateConfig = fsUtils.readConfig("sharedPart", name);
@@ -856,11 +899,9 @@ async function fetchExistingSharedParts(type, envId) {
       if (!templateId) {
         errorUtils.missingSharedPartId(name);
       } else {
-        await fetchSharedPartById(type, envId, templateId);
+        return importSharedPartById(type, envId, templateId);
       }
-    } catch (error) {
-      consola.error(error);
-    }
+    });
   }
 }
 

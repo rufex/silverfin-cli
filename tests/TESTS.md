@@ -342,6 +342,11 @@ Source: `index.js` → `lib/templates/reconciliationText.js`
 
 | Function | Test | Description |
 |---|---|---|
+| `fetchExisting*` (all four types) | should import the next template when one is not found / throws | Verifies that a failed template is reported, the next one is imported, and `process.exitCode` is `1`. |
+| `fetchExisting*` (all four types) | should hand an authentication failure to errorHandler | Verifies that an `AuthFailureError` stops the batch. |
+| `fetchExisting*` (all four types) | should not set an exit code when a template has no id | Verifies that a template without an ID for the firm is not a failure. |
+| `fetchAll*` (all four types) | should import all pages before it resolves, after a failed template | Verifies that the function resolves only after the last page, and that a failed save does not stop the batch. |
+| `fetchAll*` (all four types) | should not set an exit code when a template is skipped | Verifies that a `save` that returns `false` is not a failure. |
 | `publishReconciliationByHandle` | should update reconciliation when config and id exist | Verifies the update API is called with the correct ID derived from `config.json` and a success message is logged. |
 | `publishReconciliationByHandle` | should return false when config file does not exist | Verifies the update API is not called and `false` is returned when there is no local config. |
 | `publishReconciliationByHandle` | should return false when config has no matching firm id | Verifies the update API is not called and `false` is returned when the config lacks an entry for the requested firm. |
@@ -757,6 +762,7 @@ Source: `lib/utils/errorUtils.js`
 
 | Function | Test | Description |
 |---|---|---|
+| `importFailed` | should name the template and the cause / only the template | Verifies the batch import failure message, with and without a cause. |
 | `missingHandle` | should name the label and mention an unset variable | Verifies that the message names the kind of handle expected and points at an unset variable as the likely cause. |
 | `missingHandle` | should suggest the command which lists the handles available | Verifies that the caller's command is printed as the next step. |
 | `missingHandle` | should ask for a valid handle when no command is suggested | Verifies that the user is still told what to do when the caller offers no command. |

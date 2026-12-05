@@ -10,6 +10,21 @@ describe("utils/errorUtils", () => {
     jest.clearAllMocks();
   });
 
+  // ─── importFailed ──────────────────────────────────────────────────────────
+
+  describe("importFailed", () => {
+    it("should name the template and the cause", () => {
+      errorUtils.importFailed("recon_1", new Error("boom"));
+      expect(consola.error).toHaveBeenCalledWith('Import failed for "recon_1": boom');
+      expect(consola.debug).toHaveBeenCalledWith(expect.stringContaining("boom"));
+    });
+
+    it("should name only the template when there is no cause", () => {
+      errorUtils.importFailed("recon_1");
+      expect(consola.error).toHaveBeenCalledWith('Import failed for "recon_1"');
+    });
+  });
+
   // ─── missingHandle ─────────────────────────────────────────────────────────
 
   describe("missingHandle", () => {

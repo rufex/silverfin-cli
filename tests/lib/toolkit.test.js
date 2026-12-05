@@ -6,6 +6,7 @@ const { ExportFile } = require("../../lib/templates/exportFile");
 const { AccountTemplate } = require("../../lib/templates/accountTemplate");
 const { SharedPart } = require("../../lib/templates/sharedPart");
 const errorUtils = require("../../lib/utils/errorUtils");
+const { AuthFailureError } = require("../../lib/utils/authError");
 const consola = require("consola");
 
 jest.mock("../../lib/utils/apiUtils", () => ({
@@ -596,6 +597,109 @@ describe("Toolkit", () => {
       await toolkit.fetchExistingReconciliations(mockType, mockEnvId);
 
       expect(SF.readReconciliationTextById).toHaveBeenCalled();
+    });
+  });
+
+  // ─── batch imports ────────────────────────────────────────────────────────
+
+  describe.each([
+    ["fetchExistingReconciliations", "readReconciliationTextById", { data: { handle: "second" } }, ReconciliationText],
+    ["fetchExistingExportFiles", "readExportFileById", { name_nl: "second" }, ExportFile],
+    ["fetchExistingAccountTemplates", "readAccountTemplateById", { name_nl: "second" }, AccountTemplate],
+    ["fetchExistingSharedParts", "readSharedPartById", { data: { name: "second" } }, SharedPart],
+  ])("%s with a failed template", (fetchExisting, readById, response, templateClass) => {
+    let exitSpy;
+
+    beforeEach(() => {
+      process.exitCode = undefined;
+      exitSpy = jest.spyOn(process, "exit").mockImplementation(() => {});
+      fsUtils.getAllTemplatesOfAType.mockReturnValue(["first", "second"]);
+      fsUtils.configExists.mockReturnValue(true);
+      fsUtils.readConfig.mockReturnValue({});
+      fsUtils.getTemplateId.mockReturnValueOnce(1).mockReturnValueOnce(2);
+    });
+
+    afterEach(() => {
+      process.exitCode = undefined;
+      exitSpy.mockRestore();
+    });
+
+    it.each([
+      ["is not found", () => SF[readById].mockResolvedValueOnce(undefined)],
+      ["throws", () => SF[readById].mockRejectedValueOnce(new Error("boom"))],
+    ])("should import the next template when one %s", async (_case, failFirst) => {
+      failFirst();
+      SF[readById].mockResolvedValueOnce(response);
+
+      await toolkit[fetchExisting]("firm", "100");
+
+      expect(templateClass.save).toHaveBeenCalledTimes(1);
+      expect(errorUtils.importFailed).toHaveBeenCalledWith("first", ...(_case === "throws" ? [expect.any(Error)] : []));
+      expect(process.exitCode).toBe(1);
+      expect(exitSpy).not.toHaveBeenCalled();
+    });
+
+    it("should hand an authentication failure to errorHandler", async () => {
+      const error = new AuthFailureError("100");
+      SF[readById].mockRejectedValueOnce(error);
+      errorUtils.errorHandler.mockImplementationOnce(() => {
+        throw new Error("exit");
+      });
+
+      await expect(toolkit[fetchExisting]("firm", "100")).rejects.toThrow("exit");
+
+      expect(errorUtils.errorHandler).toHaveBeenCalledWith(error);
+      expect(SF[readById]).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not set an exit code when a template has no id", async () => {
+      fsUtils.getTemplateId.mockReset();
+      fsUtils.getTemplateId.mockReturnValue(undefined);
+
+      await toolkit[fetchExisting]("firm", "100");
+
+      expect(SF[readById]).not.toHaveBeenCalled();
+      expect(process.exitCode).toBeUndefined();
+    });
+  });
+
+  describe.each([
+    ["fetchAllReconciliations", "readReconciliationTexts", ReconciliationText, (list) => list],
+    ["fetchAllExportFiles", "readExportFiles", ExportFile, (list) => list],
+    ["fetchAllAccountTemplates", "readAccountTemplates", AccountTemplate, (list) => list],
+    ["fetchAllSharedParts", "readSharedParts", SharedPart, (list) => ({ data: list })],
+  ])("%s pagination and failures", (fetchAll, readPage, templateClass, wrap) => {
+    beforeEach(() => {
+      process.exitCode = undefined;
+      SF.readSharedPartById.mockResolvedValue({ data: { name: "shared" } });
+      SF[readPage]
+        .mockResolvedValueOnce(wrap([{ id: 1 }, { id: 2 }]))
+        .mockResolvedValueOnce(wrap([{ id: 3 }]))
+        .mockResolvedValueOnce(wrap([]));
+    });
+
+    afterEach(() => {
+      process.exitCode = undefined;
+      templateClass.save.mockReset();
+    });
+
+    it("should import all pages before it resolves, after a failed template", async () => {
+      templateClass.save.mockImplementationOnce(() => {
+        throw new Error("boom");
+      });
+
+      await toolkit[fetchAll]("firm", "100");
+
+      expect(templateClass.save).toHaveBeenCalledTimes(3);
+      expect(process.exitCode).toBe(1);
+    });
+
+    it("should not set an exit code when a template is skipped", async () => {
+      templateClass.save.mockReturnValue(false);
+
+      await toolkit[fetchAll]("firm", "100");
+
+      expect(process.exitCode).toBeUndefined();
     });
   });
 
