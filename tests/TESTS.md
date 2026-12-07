@@ -43,6 +43,7 @@ tests/
     │   ├── changelogReader.test.js
     │   ├── cliUpdater.test.js
     │   ├── cwdValidator.test.js
+    │   ├── devMode.test.js
     │   ├── stats.test.js
     │   └── utils.test.js
     ├── templates/
@@ -551,6 +552,24 @@ Source: `lib/cli/cwdValidator.js`
 | `CwdValidator.run` | should not display a warning if .git directory exists | Verifies that no warning is logged when the current directory contains a `.git` folder, indicating a repo root. |
 | `CwdValidator.run` | should warn about known directories | Verifies that a warning is logged when the current directory is a known template subdirectory (e.g. `reconciliation_texts/handle`). |
 | `CwdValidator.run` | should display a warning if .git directory does not exist | Verifies that a general warning about the working directory is logged when no `.git` folder is found. |
+
+---
+
+### `tests/lib/cli/devMode.test.js`
+Source: `lib/cli/devMode.js`
+
+| Function | Test | Description |
+|---|---|---|
+| `watchLiquidFiles` | watches each liquid file for changes | Verifies chokidar watches every path returned by `listExistingFiles("liquid")`. |
+| `watchLiquidFiles` | publishes reconciliationText on change | Verifies the change callback calls `publishReconciliationByHandle` with the correct firm and handle. |
+| `watchLiquidFiles` | does nothing when identifyTypeAndHandle returns false | Verifies no publish function is called when the changed path cannot be identified. |
+| `watchConfigFiles` | watches only config.json files from the json file list | Verifies chokidar is called for each `config.json` path in the filtered list. |
+| `watchConfigFiles` | excludes non-config.json json files | Verifies that `.json` files whose basename is not `config.json` are not watched. |
+| `watchConfigFiles` | publishes reconciliationText when config.json changes | Verifies `publishReconciliationByHandle` is called on change for a reconciliation text config. |
+| `watchConfigFiles` | publishes accountTemplate when config.json changes | Verifies `publishAccountTemplateByName` is called on change for an account template config. |
+| `watchConfigFiles` | publishes sharedPart when config.json changes | Verifies `publishSharedPartByName` is called on change for a shared part config. |
+| `watchConfigFiles` | publishes exportFile when config.json changes | Verifies `publishExportFileByName` is called on change for an export file config. |
+| `watchConfigFiles` | does nothing when identifyTypeAndHandle returns false | Verifies no publish function is called when the changed path cannot be identified. |
 
 ---
 

@@ -1066,6 +1066,7 @@ program
     }
     if (options.updateTemplates) {
       devMode.watchLiquidFiles(options.firm);
+      devMode.watchConfigFiles(options.firm);
     }
   });
 
